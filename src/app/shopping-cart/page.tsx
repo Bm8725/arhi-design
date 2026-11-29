@@ -135,6 +135,41 @@ export default function ShoppingCartPage() {
     font-weight: 700; /* Titlu produs boldat */
     margin-bottom: 6px;
   }
+
+  /* Poza produsului din coș */
+  .item-left {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    min-width: 0;
+  }
+
+  .item-thumb {
+    width: 80px;
+    height: 80px;
+    flex-shrink: 0;
+    border: 2px solid #1a1a1a;
+    background: #fafafa;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .item-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .item-thumb span {
+    font-size: 8px;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: #a1a1aa;
+    text-align: center;
+  }
   
   /* Butonul de ștergere textat vizibil */
   .btn-remove {
@@ -242,9 +277,20 @@ export default function ShoppingCartPage() {
               <div>
                 {cart.map((item) => (
                   <div key={item.id} className="cart-item">
-                    <div>
-                      <h3 className="item-title">{item.nume}</h3>
-                      <button onClick={() => removeFromCart(item.id)} className="btn-remove hover:text-red-400">[ DELETE ]</button>
+                    <div className="item-left">
+                      <Link href={`/shop/${item.id}`} className="item-thumb">
+                        {item.imagine_url ? (
+                          <img src={item.imagine_url} alt={item.nume} />
+                        ) : (
+                          <span>No image</span>
+                        )}
+                      </Link>
+                      <div>
+                        <Link href={`/shop/${item.id}`}>
+                          <h3 className="item-title">{item.nume}</h3>
+                        </Link>
+                        <button onClick={() => removeFromCart(item.id)} className="btn-remove hover:text-red-400">[ DELETE ]</button>
+                      </div>
                     </div>
                     <div className="text-[#e2b36e]">{Number(item.pret).toFixed(2)} RON</div>
                   </div>

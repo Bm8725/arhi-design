@@ -10,7 +10,7 @@ export default function robots(): MetadataRoute.Robots {
     rules: [
       {
         userAgent: '*',
-        allow: '/',
+        allow: ['/', '/api/og/'],
         disallow: [
           '/dashboard',        // zonele private (admin + client) nu au ce căuta indexate
           '/dashboard/*',

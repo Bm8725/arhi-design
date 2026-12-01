@@ -141,14 +141,14 @@ export default function ProductDetailPage() {
   const onTouchEnd = (e: React.TouchEvent) => {
     if (touchX === null) return
     const dx = e.changedTouches[0].clientX - touchX
-    if (Math.abs(dx) > 40) {
+    if (Math.abs(dx) > 40 && images.length > 1) {
       if (dx > 0) prev()
       else next()
     }
     setTouchX(null)
   }
 
-  // Taste stânga/dreapta/Esc în lightbox
+  // Lightbox: taste stânga/dreapta/Esc + blocare scroll în spate
   useEffect(() => {
     if (!lightbox) return
     const onKey = (e: KeyboardEvent) => {
@@ -157,8 +157,29 @@ export default function ProductDetailPage() {
       if (e.key === 'ArrowRight') next()
     }
     window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
+    const prevOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      document.body.style.overflow = prevOverflow
+    }
   }, [lightbox, images.length])
+
+  // Butonul de coș (același în pagină și în bara fixă de pe mobil)
+  const cartButton = (compact = false) =>
+    isInCart ? (
+      <Link
+        href="/shopping-cart"
+        className="btn-black-solid"
+        style={{ background: '#bfa054', borderColor: '#bfa054', ...(compact ? { padding: 14 } : {}) }}
+      >
+        View shopping cart →
+      </Link>
+    ) : (
+      <button onClick={handleAddToCart} className="btn-black-solid" style={compact ? { padding: 14 } : undefined}>
+        Add to cart
+      </button>
+    )
 
   return (
     <div className="bg-[#ffffff] min-h-screen text-[#1a1a1a] font-mono relative">
@@ -192,7 +213,7 @@ export default function ProductDetailPage() {
       <div className="a-ambient" />
       <Navbar />
 
-      <div className="product-container max-w-[1100px] mx-auto px-5 pt-[140px] pb-20 product-root">
+      <div className="product-container max-w-[1100px] mx-auto px-4 sm:px-5 pt-[110px] md:pt-[140px] pb-12 md:pb-20 product-root">
 
         {loading && (
           <div className="text-center py-28 text-[#bfa054]">
@@ -208,20 +229,24 @@ export default function ProductDetailPage() {
         )}
 
         {product && !loading && (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-12 items-start">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-8 md:gap-12 items-start">
 
             {/* GALERIE */}
-            <div>
+            <div className="min-w-0">
               <div
-                className="h-[380px] md:h-[480px] bg-zinc-50 border-2 border-[#1a1a1a] overflow-hidden relative cursor-zoom-in"
+                className="relative bg-zinc-50 border-2 border-[#1a1a1a] overflow-hidden flex items-center justify-center md:h-[480px] cursor-zoom-in"
                 onClick={() => images.length && setLightbox(true)}
                 onTouchStart={(e) => setTouchX(e.touches[0].clientX)}
                 onTouchEnd={onTouchEnd}
               >
                 {images.length ? (
-                  <img src={images[active]} alt={product.nume} className="w-full h-full object-cover" />
+                  <img
+                    src={images[active]}
+                    alt={product.nume}
+                    className="block w-full h-auto max-h-[70vh] object-contain md:max-h-none md:h-full md:object-cover"
+                  />
                 ) : (
-                  <div className="flex items-center justify-center h-full text-zinc-400 text-xs font-bold uppercase tracking-wider">
+                  <div className="flex items-center justify-center w-full h-64 md:h-full text-zinc-400 text-xs font-bold uppercase tracking-wider">
                     No image available
                   </div>
                 )}
@@ -230,17 +255,19 @@ export default function ProductDetailPage() {
                   <>
                     <button
                       onClick={(e) => { e.stopPropagation(); prev() }}
-                      className="absolute left-2 top-1/2 -translate-y-1/2 bg-white/90 border-2 border-[#1a1a1a] p-1.5 hover:bg-[#bfa054]"
+                      aria-label="Poza anterioară"
+                      className="absolute left-2 top-1/2 -translate-y-1/2 w-11 h-11 flex items-center justify-center bg-white/90 border-2 border-[#1a1a1a] hover:bg-[#bfa054]"
                     >
                       <ChevronLeft className="w-5 h-5" />
                     </button>
                     <button
                       onClick={(e) => { e.stopPropagation(); next() }}
-                      className="absolute right-2 top-1/2 -translate-y-1/2 bg-white/90 border-2 border-[#1a1a1a] p-1.5 hover:bg-[#bfa054]"
+                      aria-label="Poza următoare"
+                      className="absolute right-2 top-1/2 -translate-y-1/2 w-11 h-11 flex items-center justify-center bg-white/90 border-2 border-[#1a1a1a] hover:bg-[#bfa054]"
                     >
                       <ChevronRight className="w-5 h-5" />
                     </button>
-                    <span className="absolute bottom-2 right-2 bg-black text-white text-[10px] px-2 py-1 font-bold tracking-widest">
+                    <span className="absolute bottom-2 right-2 bg-black text-white text-[11px] px-2 py-1 font-bold tracking-widest">
                       {active + 1} / {images.length}
                     </span>
                   </>
@@ -253,11 +280,12 @@ export default function ProductDetailPage() {
                     <button
                       key={src}
                       onClick={() => setActive(i)}
+                      aria-label={`Poza ${i + 1}`}
                       className={`shrink-0 w-20 h-16 border-2 overflow-hidden ${
                         i === active ? 'border-[#bfa054]' : 'border-[#1a1a1a] opacity-60 hover:opacity-100'
                       }`}
                     >
-                      <img src={src} alt="" className="w-full h-full object-cover" />
+                      <img src={src} alt="" loading="lazy" className="w-full h-full object-cover" />
                     </button>
                   ))}
                 </div>
@@ -265,20 +293,20 @@ export default function ProductDetailPage() {
             </div>
 
             {/* DETALII */}
-            <div className="flex flex-col">
-              <span className="inline-block text-[10px] tracking-[0.25em] uppercase text-[#bfa054] mb-2 font-bold">
+            <div className="flex flex-col min-w-0 md:sticky md:top-28">
+              <span className="inline-block text-[11px] tracking-[0.25em] uppercase text-[#bfa054] mb-2 font-bold">
                 {product.categorie || 'Proiect Digital'}
               </span>
 
-              <h1 className="font-serif-premium text-3xl md:text-4xl font-bold mb-4 tracking-tight text-black">
+              <h1 className="font-serif-premium text-2xl sm:text-3xl md:text-4xl font-bold mb-4 tracking-tight text-black break-words">
                 {product.nume}
               </h1>
 
-              <p className="text-zinc-700 text-xs font-medium leading-relaxed mb-6">
+              <p className="text-zinc-700 text-[14px] md:text-[13px] font-medium leading-relaxed mb-6 whitespace-pre-line break-words">
                 {product.descriere || product.descriere_scurta || 'Produs digital de înaltă calitate cu livrare securizată și descărcare instantă în contul de utilizator.'}
               </p>
 
-              <div className="flex gap-4 items-center mb-8">
+              <div className="flex gap-4 items-center mb-6 md:mb-8">
                 {product.pret_vechi && (
                   <span className="text-zinc-400 line-through text-base font-medium">{Number(product.pret_vechi).toFixed(2)} lei</span>
                 )}
@@ -286,19 +314,11 @@ export default function ProductDetailPage() {
               </div>
 
               <div className="border-t-2 border-[#1a1a1a] pt-6">
-                <p className="text-[10px] uppercase tracking-widest text-zinc-500 font-bold mb-4">
+                <p className="text-[11px] uppercase tracking-widest text-zinc-500 font-bold mb-4">
                   Acces and download the digital product.
                 </p>
 
-                {isInCart ? (
-                  <Link href="/shopping-cart" className="btn-black-solid" style={{ background: '#bfa054', borderColor: '#bfa054' }}>
-                    View shopping cart →
-                  </Link>
-                ) : (
-                  <button onClick={handleAddToCart} className="btn-black-solid">
-                    Add to cart
-                  </button>
-                )}
+                {cartButton()}
 
                 <button onClick={handleShare} className="btn-outline-share">
                   {copied ? (
@@ -312,7 +332,7 @@ export default function ProductDetailPage() {
                   )}
                 </button>
 
-                <p className="text-[13px] text-zinc-400 text-center pt-4 font-medium leading-relaxed">
+                <p className="text-[12px] md:text-[13px] text-zinc-400 text-center pt-4 font-medium leading-relaxed">
                   *secure transaction. The unique link will be available instantly in the control panel after payment processing.
                 </p>
               </div>
@@ -326,31 +346,66 @@ export default function ProductDetailPage() {
         <div
           className="fixed inset-0 z-[100] bg-black/95 flex items-center justify-center"
           onClick={() => setLightbox(false)}
+          onTouchStart={(e) => setTouchX(e.touches[0].clientX)}
+          onTouchEnd={onTouchEnd}
         >
-          <button className="absolute top-4 right-4 text-white">
+          <button
+            className="absolute top-3 right-3 w-11 h-11 flex items-center justify-center text-white"
+            aria-label="Închide"
+          >
             <X className="w-8 h-8" />
           </button>
           {images.length > 1 && (
             <>
-              <button onClick={(e) => { e.stopPropagation(); prev() }} className="absolute left-3 text-white">
+              <button
+                onClick={(e) => { e.stopPropagation(); prev() }}
+                aria-label="Poza anterioară"
+                className="absolute left-2 w-11 h-11 flex items-center justify-center text-white"
+              >
                 <ChevronLeft className="w-10 h-10" />
               </button>
-              <button onClick={(e) => { e.stopPropagation(); next() }} className="absolute right-3 text-white">
+              <button
+                onClick={(e) => { e.stopPropagation(); next() }}
+                aria-label="Poza următoare"
+                className="absolute right-2 w-11 h-11 flex items-center justify-center text-white"
+              >
                 <ChevronRight className="w-10 h-10" />
               </button>
+              <span className="absolute bottom-4 left-1/2 -translate-x-1/2 text-white text-[12px] font-bold tracking-widest">
+                {active + 1} / {images.length}
+              </span>
             </>
           )}
           <img
             src={images[active]}
             alt={product?.nume}
-            className="max-w-[92vw] max-h-[88vh] object-contain"
+            className="max-w-[92vw] max-h-[84vh] object-contain"
             onClick={(e) => e.stopPropagation()}
           />
         </div>
       )}
 
+      {/* BARĂ FIXĂ PE MOBIL: preț + buton, vizibile cât citești */}
+      {product && !loading && (
+        <div
+          className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t-2 border-[#1a1a1a] px-4 pt-3 flex items-center gap-4"
+          style={{ paddingBottom: 'calc(12px + env(safe-area-inset-bottom, 0px))' }}
+        >
+          <div className="shrink-0">
+            {product.pret_vechi && (
+              <div className="text-zinc-400 line-through text-[12px] leading-none">{Number(product.pret_vechi).toFixed(2)} lei</div>
+            )}
+            <div className="text-black text-lg font-bold tracking-tight leading-tight">{Number(product.pret).toFixed(2)} lei</div>
+          </div>
+          <div className="flex-1">{cartButton(true)}</div>
+        </div>
+      )}
+
       <WhatsAppWidget />
       <Footer />
+
+      {/* spațiu sub footer, ca bara fixă să nu acopere ultimul rând */}
+      {product && !loading && <div className="md:hidden h-20 bg-[#0c0c0c]" />}
     </div>
   )
 }

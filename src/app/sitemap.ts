@@ -63,10 +63,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     },
   ]
 
-  // ── Pagini dinamice: produse active din Supabase ──
-  // IMPORTANT: presupun că fiecare produs are o pagină la /shop/[id].
-  // Dacă folosești un slug în loc de id, sau altă rută (ex: /produse/[slug]),
-  // schimbă linia "url:" mai jos să reflecte structura ta reală.
+
   let productRoutes: MetadataRoute.Sitemap = []
   try {
     const supabase = createClient()

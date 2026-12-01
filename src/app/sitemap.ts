@@ -1,11 +1,12 @@
 import { MetadataRoute } from 'next'
 import { createClient } from '@/lib/supabase/client'
 
+export const revalidate = 3600 // 
 
 const baseUrl = 'https://proarh4d.ro'
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  // ── Pagini statice — ajustează lista dacă mai ai/lipsesc rute ──
+  // 
   const staticRoutes: MetadataRoute.Sitemap = [
     {
       url: baseUrl,
@@ -55,7 +56,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: 'monthly',
       priority: 0.3,
     },
-        {
+    {
       url: `${baseUrl}/kiosk`,
       lastModified: new Date(),
       changeFrequency: 'monthly',
@@ -63,19 +64,20 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     },
   ]
 
-
   let productRoutes: MetadataRoute.Sitemap = []
   try {
     const supabase = createClient()
-    const { data: products } = await supabase
+    const { data: products, error } = await supabase
       .from('products')
-      .select('id, created_at')
+      .select('id, created_at, updated_at') // NOU: updated_at
       .eq('activ', true)
+
+    if (error) throw error // NOU: eroarea ajunge în loguri, nu dispare
 
     if (products) {
       productRoutes = products.map((p) => ({
         url: `${baseUrl}/shop/${p.id}`,
-        lastModified: new Date(p.created_at),
+        lastModified: new Date(p.updated_at ?? p.created_at), // NOU
         changeFrequency: 'weekly' as const,
         priority: 0.6,
       }))

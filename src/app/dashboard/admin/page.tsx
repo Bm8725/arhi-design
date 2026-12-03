@@ -11,6 +11,7 @@ import {
   ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, ArrowUp, ArrowDown, ArrowUpDown,
   Search, Download, Plus, Bell, Trash2, Pencil, Copy, Star, Upload, FileText, Send,
   Check, AlertTriangle, Info, Paperclip, ArrowRight, ExternalLink,
+  Sun, Moon, BarChart3, CreditCard, Database, Camera,
 } from 'lucide-react'
 
 /* ============================================================
@@ -19,6 +20,12 @@ import {
 // true  = afișează și bara DashHeader existentă deasupra (dacă are funcții de care ai nevoie)
 // false = folosește bara de sus proprie din acest dashboard
 const USE_DASH_HEADER = false
+
+const EXTERNAL_TOOLS: { label: string; href: string; icon: LucideIcon }[] = [
+  { label: 'Google Analytics', href: 'https://google.com', icon: BarChart3 },
+  { label: 'Stripe', href: 'https://stripe.com', icon: CreditCard },
+  { label: 'Instagram', href: 'https://instagram.com', icon: Camera },
+]
 
 /* ============================================================
    TIPURI
@@ -168,6 +175,7 @@ type TabKey = 'overview' | 'proiecte' | 'comenzi' | 'magazin' | 'clienti'
 type SortDir = 'asc' | 'desc'
 type SortState = { key: string; dir: SortDir }
 type ToastKind = 'success' | 'error' | 'info'
+type Theme = 'dark' | 'light'
 
 /* ============================================================
    CONSTANTE
@@ -512,12 +520,12 @@ function PieChart({ data }: { data: { label: string; value: number; color: strin
     <div className="pie">
       <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} role="img" aria-label="Proiecte per status">
         {slices.map((s, i) => (
-          <path key={i} d={s.path} fill={s.color} fillRule="evenodd" stroke="#111113" strokeWidth={2}>
+          <path key={i} d={s.path} fill={s.color} fillRule="evenodd" style={{ stroke: 'var(--panel)' }} strokeWidth={2}>
             <title>{s.label}: {s.value}</title>
           </path>
         ))}
-        <text x={cx} y={cy - 4} textAnchor="middle" fill="#f2f2f2" fontSize={20} fontWeight={700}>{total}</text>
-        <text x={cx} y={cy + 14} textAnchor="middle" fill="#8b8b93" fontSize={9} letterSpacing="1">TOTAL</text>
+        <text x={cx} y={cy - 4} textAnchor="middle" style={{ fill: 'var(--text)' }} fontSize={20} fontWeight={700}>{total}</text>
+        <text x={cx} y={cy + 14} textAnchor="middle" style={{ fill: 'var(--muted)' }} fontSize={9} letterSpacing="1">TOTAL</text>
       </svg>
       <ul className="legend">
         {slices.map((s, i) => (
@@ -549,14 +557,14 @@ function RevenueBars({ data }: { data: { label: string; value: number }[] }) {
         const y = h - 28 - bh
         return (
           <g key={i}>
-            <rect x={x} y={h - 28 - 2} width={bw} height={2} fill="#2e2e32" />
+            <rect x={x} y={h - 28 - 2} width={bw} height={2} style={{ fill: 'var(--line2)' }} />
             {bh > 0 && (
-              <rect x={x} y={y} width={bw} height={bh} rx={3} fill="#e2b36e" opacity={0.92}>
+              <rect x={x} y={y} width={bw} height={bh} rx={3} style={{ fill: 'var(--gold)' }} opacity={0.92}>
                 <title>{d.label}: {d.value.toLocaleString('ro-RO')} lei</title>
               </rect>
             )}
-            {d.value > 0 && <text x={x + bw / 2} y={y - 6} textAnchor="middle" fill="#f2f2f2" fontSize={10}>{compact(d.value)}</text>}
-            <text x={x + bw / 2} y={h - 10} textAnchor="middle" fill="#8b8b93" fontSize={10}>{d.label}</text>
+            {d.value > 0 && <text x={x + bw / 2} y={y - 6} textAnchor="middle" style={{ fill: 'var(--text)' }} fontSize={10}>{compact(d.value)}</text>}
+            <text x={x + bw / 2} y={h - 10} textAnchor="middle" style={{ fill: 'var(--muted)' }} fontSize={10}>{d.label}</text>
           </g>
         )
       })}
@@ -586,6 +594,7 @@ export default function AdminDashboardPage() {
   const [activeProjectTab, setActiveProjectTab] = useState<'faze' | 'documente' | 'mesaje'>('faze')
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [collapsed, setCollapsed] = useState(false)
+  const [theme, setTheme] = useState<Theme>('dark')
 
   const [projects, setProjects] = useState<Project[]>([])
   const [orders, setOrders] = useState<Order[]>([])
@@ -765,6 +774,10 @@ export default function AdminDashboardPage() {
     try {
       setCollapsed(localStorage.getItem('adm-collapsed') === '1')
     } catch { /* ignorat */ }
+    try {
+      const saved = localStorage.getItem('adm-theme')
+      if (saved === 'light' || saved === 'dark') setTheme(saved)
+    } catch { /* ignorat */ }
     fetchAll()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
@@ -773,6 +786,14 @@ export default function AdminDashboardPage() {
     setCollapsed((c) => {
       try { localStorage.setItem('adm-collapsed', c ? '0' : '1') } catch { /* ignorat */ }
       return !c
+    })
+  }
+
+  const toggleTheme = () => {
+    setTheme((t) => {
+      const next: Theme = t === 'dark' ? 'light' : 'dark'
+      try { localStorage.setItem('adm-theme', next) } catch { /* ignorat */ }
+      return next
     })
   }
 
@@ -1306,11 +1327,23 @@ export default function AdminDashboardPage() {
           --bg:#0b0b0c; --panel:#111113; --panel2:#161618; --line:#232326; --line2:#2e2e32;
           --text:#f2f2f2; --muted:#8b8b93; --faint:#5a5a62;
           --gold:#e2b36e; --gold2:#c59653; --green:#34d399; --red:#f87171; --blue:#a5b4fc;
+          --text2:#cfcfd4; --img-bg:#0e0e10; --topbar:rgba(11,11,12,.86); --hover:rgba(255,255,255,.015); --on-gold:#141414;
           --sb:248px; --sbc:72px;
+          color-scheme:dark;
           min-height:100vh; background:var(--bg); color:var(--text);
           font-family:'DM Sans',system-ui,sans-serif; font-size:14px; line-height:1.5;
           -webkit-font-smoothing:antialiased;
         }
+        .adm.light {
+          --bg:#f4f5f7; --panel:#ffffff; --panel2:#f0f1f4; --line:#e3e5ea; --line2:#d2d5dc;
+          --text:#17181c; --muted:#5f6370; --faint:#8b8f9b;
+          --gold:#9a6714; --gold2:#7f530e; --green:#059669; --red:#dc2626; --blue:#4f46e5;
+          --text2:#3a3d46; --img-bg:#e9eaee; --topbar:rgba(244,245,247,.9); --hover:rgba(0,0,0,.03); --on-gold:#ffffff;
+          color-scheme:light;
+        }
+        .adm.light .bdg, .adm.light .inline-sel, .adm.light .legend b { filter:brightness(.62) saturate(1.3); }
+        .adm.light .sb.open { box-shadow:0 0 60px rgba(0,0,0,.18); }
+        .adm.light .toast { box-shadow:0 10px 30px rgba(0,0,0,.14); }
         .adm button, .adm input, .adm select, .adm textarea { font-family:inherit; font-size:inherit; color:inherit; }
         .adm h1, .adm h2, .adm h3, .adm p { margin:0; }
         .mono { font-family:'DM Mono',monospace; }
@@ -1321,12 +1354,12 @@ export default function AdminDashboardPage() {
               display:flex; flex-direction:column; z-index:60; transition:width .2s ease, transform .25s ease; }
         .collapsed .sb { width:var(--sbc); }
         .sb-top { display:flex; align-items:center; gap:10px; padding:18px 16px; border-bottom:1px solid var(--line); min-height:68px; }
-        .sb-logo { width:36px; height:36px; border-radius:9px; background:linear-gradient(135deg,var(--gold),var(--gold2)); color:#111; font-weight:700;
+        .sb-logo { width:36px; height:36px; border-radius:9px; background:linear-gradient(135deg,var(--gold),var(--gold2)); color:var(--on-gold); font-weight:700;
                    display:flex; align-items:center; justify-content:center; flex:none; font-family:'Playfair Display',serif; }
         .sb-brand { overflow:hidden; white-space:nowrap; }
         .sb-brand b { display:block; font-size:14px; }
         .sb-brand span { font-size:11px; color:var(--muted); }
-        .collapsed .sb-brand, .collapsed .nav-lbl, .collapsed .nav-cnt, .collapsed .sb-user-meta, .collapsed .sb-foot .btn-lbl { display:none; }
+        .collapsed .sb-brand, .collapsed .nav-lbl, .collapsed .nav-cnt, .collapsed .nav-group, .collapsed .sb-user-meta, .collapsed .sb-foot .btn-lbl { display:none; }
         .nav { flex:1; padding:14px 10px; display:flex; flex-direction:column; gap:4px; overflow-y:auto; }
         .nav-item { display:flex; align-items:center; gap:12px; padding:11px 12px; border-radius:9px; border:none; background:transparent; color:var(--muted);
                     cursor:pointer; text-align:left; width:100%; text-decoration:none; font-weight:500; position:relative; }
@@ -1338,6 +1371,7 @@ export default function AdminDashboardPage() {
         .nav-cnt { font-size:11px; padding:2px 8px; border-radius:99px; background:var(--panel2); color:var(--muted); font-family:'DM Mono',monospace; }
         .nav-item.on .nav-cnt { background:rgba(226,179,110,.15); color:var(--gold); }
         .nav-sep { height:1px; background:var(--line); margin:10px 6px; }
+        .nav-group { font-size:10px; letter-spacing:.14em; text-transform:uppercase; color:var(--faint); font-weight:600; padding:2px 12px 4px; }
         .sb-foot { padding:12px 10px; border-top:1px solid var(--line); display:flex; flex-direction:column; gap:8px; }
         .sb-user { display:flex; align-items:center; gap:10px; padding:6px 6px; }
         .avatar { width:34px; height:34px; border-radius:50%; background:var(--panel2); border:1px solid var(--line2); color:var(--gold);
@@ -1351,7 +1385,7 @@ export default function AdminDashboardPage() {
         .main { margin-left:var(--sb); transition:margin .2s ease; min-width:0; }
         .collapsed .main { margin-left:var(--sbc); }
         .topbar { position:sticky; top:0; z-index:40; display:flex; align-items:center; gap:14px; padding:14px clamp(16px,3vw,40px);
-                  background:rgba(11,11,12,.86); backdrop-filter:blur(10px); border-bottom:1px solid var(--line); }
+                  background:var(--topbar); backdrop-filter:blur(10px); border-bottom:1px solid var(--line); }
         .topbar h1 { font-size:18px; font-weight:600; flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
         .crumbs { font-size:12px; color:var(--muted); display:flex; align-items:center; gap:6px; }
         .menu-btn { display:none; }
@@ -1363,7 +1397,7 @@ export default function AdminDashboardPage() {
           .main, .collapsed .main { margin-left:0; }
           .menu-btn { display:inline-flex; }
           .scrim.show { display:block; position:fixed; inset:0; background:rgba(0,0,0,.6); z-index:55; }
-          .collapsed .sb-brand, .collapsed .nav-lbl, .collapsed .nav-cnt, .collapsed .sb-user-meta, .collapsed .sb-foot .btn-lbl { display:revert; }
+          .collapsed .sb-brand, .collapsed .nav-lbl, .collapsed .nav-cnt, .collapsed .nav-group, .collapsed .sb-user-meta, .collapsed .sb-foot .btn-lbl { display:revert; }
           .collapse-btn { display:none !important; }
         }
 
@@ -1375,10 +1409,10 @@ export default function AdminDashboardPage() {
                background:var(--panel2); color:var(--text); font-weight:600; cursor:pointer; white-space:nowrap; text-decoration:none; }
         .btn:hover:not(:disabled) { border-color:var(--gold); color:var(--gold); }
         .btn:disabled { opacity:.4; cursor:not-allowed; }
-        .btn.primary { background:var(--gold); border-color:var(--gold); color:#141414; }
-        .btn.primary:hover:not(:disabled) { background:var(--gold2); border-color:var(--gold2); color:#141414; }
+        .btn.primary { background:var(--gold); border-color:var(--gold); color:var(--on-gold); }
+        .btn.primary:hover:not(:disabled) { background:var(--gold2); border-color:var(--gold2); color:var(--on-gold); }
         .btn.danger { color:var(--red); border-color:rgba(248,113,113,.4); background:transparent; }
-        .btn.danger:hover:not(:disabled) { background:var(--red); color:#111; border-color:var(--red); }
+        .btn.danger:hover:not(:disabled) { background:var(--red); color:var(--on-gold); border-color:var(--red); }
         .btn.ghost { background:transparent; }
         .btn.sm { padding:7px 12px; font-size:12px; border-radius:8px; }
         .btn:focus-visible, .icon-btn:focus-visible, .nav-item:focus-visible, .pg-btn:focus-visible, .th-btn:focus-visible { outline:2px solid var(--gold); outline-offset:2px; }
@@ -1411,10 +1445,10 @@ export default function AdminDashboardPage() {
         .sel-wrap { display:inline-flex; align-items:center; gap:8px; font-size:12px; color:var(--muted); }
         .sel-wrap select, .pg-size select, .sel { padding:8px 10px; border-radius:8px; border:1px solid var(--line2); background:var(--panel); outline:none; cursor:pointer; }
         .sel-wrap select:focus, .pg-size select:focus, .sel:focus { border-color:var(--gold); }
-        .sel option, .sel-wrap option, .pg-size option, .inp option { background:#161618; }
+        .sel option, .sel-wrap option, .pg-size option, .inp option { background:var(--panel2); }
 
         .bdg { display:inline-flex; align-items:center; font-size:11px; font-weight:600; padding:3px 10px; border-radius:99px; border:1px solid; white-space:nowrap; }
-        .chip { display:inline-flex; align-items:center; gap:6px; font-size:12px; padding:3px 10px; border-radius:7px; background:var(--panel2); border:1px solid var(--line); color:#cfcfd4; }
+        .chip { display:inline-flex; align-items:center; gap:6px; font-size:12px; padding:3px 10px; border-radius:7px; background:var(--panel2); border:1px solid var(--line); color:var(--text2); }
         .tag { display:inline-flex; align-items:center; gap:4px; font-size:11px; padding:2px 9px; border-radius:99px; background:rgba(226,179,110,.1); color:var(--gold); margin:0 6px 6px 0; }
         .tag button { background:none; border:none; cursor:pointer; color:inherit; opacity:.7; padding:0; line-height:1; }
 
@@ -1431,7 +1465,7 @@ export default function AdminDashboardPage() {
         .th-btn .dim { opacity:.4; }
         .tbl td { padding:13px 16px; border-bottom:1px solid var(--line); vertical-align:middle; }
         .tbl tr:last-child td { border-bottom:none; }
-        .tbl tbody tr:hover td { background:rgba(255,255,255,.015); }
+        .tbl tbody tr:hover td { background:var(--hover); }
         .tbl tr.clickable { cursor:pointer; }
         .cell-sub { font-size:12px; color:var(--muted); }
         .acts { display:flex; gap:6px; flex-wrap:wrap; }
@@ -1444,7 +1478,7 @@ export default function AdminDashboardPage() {
         .pg-btn { min-width:32px; height:32px; padding:0 8px; display:inline-flex; align-items:center; justify-content:center; border-radius:8px; border:1px solid var(--line2);
                   background:var(--panel); color:var(--text); cursor:pointer; font-family:'DM Mono',monospace; font-size:12px; }
         .pg-btn:hover:not(:disabled) { border-color:var(--gold); color:var(--gold); }
-        .pg-btn.on { background:var(--gold); border-color:var(--gold); color:#111; font-weight:700; }
+        .pg-btn.on { background:var(--gold); border-color:var(--gold); color:var(--on-gold); font-weight:700; }
         .pg-btn:disabled { opacity:.35; cursor:not-allowed; }
         .pg-ell { padding:0 4px; color:var(--faint); }
         .pg-size { display:inline-flex; align-items:center; gap:8px; }
@@ -1463,8 +1497,8 @@ export default function AdminDashboardPage() {
         .pgrid { display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:16px; margin-bottom:14px; }
         .prod { background:var(--panel); border:1px solid var(--line); border-radius:14px; overflow:hidden; display:flex; flex-direction:column; transition:.15s; }
         .prod:hover { border-color:var(--line2); }
-        .prod-img { width:100%; height:150px; object-fit:cover; background:#0e0e10; display:block; cursor:zoom-in; }
-        .prod-ph { width:100%; height:150px; background:#0e0e10; display:flex; align-items:center; justify-content:center; color:var(--faint); font-size:12px; cursor:pointer; border-bottom:1px dashed var(--line2); }
+        .prod-img { width:100%; height:150px; object-fit:cover; background:var(--img-bg); display:block; cursor:zoom-in; }
+        .prod-ph { width:100%; height:150px; background:var(--img-bg); display:flex; align-items:center; justify-content:center; color:var(--faint); font-size:12px; cursor:pointer; border-bottom:1px dashed var(--line2); }
         .prod-b { padding:14px 16px 16px; display:flex; flex-direction:column; gap:6px; flex:1; }
         .prod-price { font-size:18px; font-weight:700; color:var(--gold); }
         .prod-price s { font-size:12px; color:var(--faint); font-weight:400; margin-left:8px; }
@@ -1501,14 +1535,14 @@ export default function AdminDashboardPage() {
         textarea.inp { resize:vertical; min-height:80px; }
         .row2 { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
         @media (max-width:600px) { .row2 { grid-template-columns:1fr; } }
-        .check { display:flex; align-items:center; gap:8px; cursor:pointer; font-size:13px; color:#cfcfd4; margin-bottom:14px; }
+        .check { display:flex; align-items:center; gap:8px; cursor:pointer; font-size:13px; color:var(--text2); margin-bottom:14px; }
         .check input { accent-color:var(--gold); width:16px; height:16px; }
         .gallery { display:grid; grid-template-columns:repeat(auto-fill,minmax(84px,1fr)); gap:8px; margin-bottom:8px; }
         .thumb { position:relative; aspect-ratio:1; border-radius:8px; overflow:hidden; border:2px solid var(--line2); cursor:pointer; }
         .thumb.cover { border-color:var(--gold); }
         .thumb img { width:100%; height:100%; object-fit:cover; display:block; }
-        .thumb .x { position:absolute; top:3px; right:3px; width:20px; height:20px; border-radius:50%; background:rgba(0,0,0,.75); color:var(--red); border:none; cursor:pointer; display:flex; align-items:center; justify-content:center; }
-        .thumb .cv { position:absolute; bottom:0; left:0; right:0; text-align:center; background:var(--gold); color:#111; font-size:9px; font-weight:700; padding:1px 0; }
+        .thumb .x { position:absolute; top:3px; right:3px; width:20px; height:20px; border-radius:50%; background:rgba(0,0,0,.75); color:#f87171; border:none; cursor:pointer; display:flex; align-items:center; justify-content:center; }
+        .thumb .cv { position:absolute; bottom:0; left:0; right:0; text-align:center; background:var(--gold); color:var(--on-gold); font-size:9px; font-weight:700; padding:1px 0; }
         .thumb-add { aspect-ratio:1; border-radius:8px; border:2px dashed var(--line2); display:flex; align-items:center; justify-content:center; color:var(--muted); cursor:pointer; background:none; }
         .thumb-add:hover { border-color:var(--gold); color:var(--gold); }
         .file-chip { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 12px; border:1px solid var(--gold); border-radius:9px; background:rgba(226,179,110,.06); color:var(--gold); font-size:13px; margin-bottom:10px; }
@@ -1541,7 +1575,7 @@ export default function AdminDashboardPage() {
         .rowline { display:flex; align-items:center; gap:12px; padding:11px 0; border-bottom:1px solid var(--line); }
         .rowline:last-child { border-bottom:none; }
         .rowline.link { cursor:pointer; }
-        .rowline.link:hover { background:rgba(255,255,255,.015); }
+        .rowline.link:hover { background:var(--hover); }
         .rank { width:26px; font-weight:700; color:var(--faint); font-family:'DM Mono',monospace; }
         .grow-1 { flex:1; min-width:0; }
         .ell { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
@@ -1555,7 +1589,7 @@ export default function AdminDashboardPage() {
 
       {USE_DASH_HEADER && <DashHeader />}
 
-      <div className={`adm${collapsed ? ' collapsed' : ''}`}>
+      <div className={`adm${collapsed ? ' collapsed' : ''}${theme === 'light' ? ' light' : ''}`}>
         {/* ======================= SIDEBAR ======================= */}
         <div className={`scrim${drawerOpen ? ' show' : ''}`} onClick={() => setDrawerOpen(false)} aria-hidden="true" />
         <aside className={`sb${drawerOpen ? ' open' : ''}`} aria-label="Navigare principală">
@@ -1591,6 +1625,19 @@ export default function AdminDashboardPage() {
               <span className="nav-lbl">Publică proiecte noi</span>
               <ExternalLink size={13} className="nav-cnt" style={{ background: 'none' }} />
             </Link>
+
+            <div className="nav-sep" />
+            <div className="nav-group">Instrumente</div>
+            {EXTERNAL_TOOLS.map((t) => {
+              const Icon = t.icon
+              return (
+                <a key={t.href} href={t.href} target="_blank" rel="noopener noreferrer" className="nav-item" title={`${t.label} (tab nou)`}>
+                  <Icon size={18} />
+                  <span className="nav-lbl">{t.label}</span>
+                  <ExternalLink size={13} className="nav-cnt" style={{ background: 'none' }} />
+                </a>
+              )
+            })}
           </nav>
 
           <div className="sb-foot">
@@ -1626,6 +1673,14 @@ export default function AdminDashboardPage() {
               ) : null}
               <h1>{activeTab === 'proiecte' && activeProject ? activeProject.nume : TAB_TITLES[activeTab]}</h1>
             </div>
+            <button
+              className="icon-btn"
+              onClick={toggleTheme}
+              aria-label={theme === 'dark' ? 'Comută pe tema luminoasă' : 'Comută pe tema întunecată'}
+              title={theme === 'dark' ? 'Temă luminoasă' : 'Temă întunecată'}
+            >
+              {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
+            </button>
             <Link href="/" className="btn sm ghost" title="Înapoi pe site"><ArrowRight size={14} /> Home page</Link>
           </header>
 
@@ -1720,7 +1775,7 @@ export default function AdminDashboardPage() {
                   {topProducts.length === 0 ? <div className="muted">Fără date.</div> : topProducts.map((p, i) => (
                     <div key={p.id} className="rowline">
                       <span className="rank">#{i + 1}</span>
-                      {p.imagine_url && <img src={p.imagine_url} alt="" style={{ width: 44, height: 34, objectFit: 'cover', borderRadius: 6, background: '#0e0e10' }} />}
+                      {p.imagine_url && <img src={p.imagine_url} alt="" style={{ width: 44, height: 34, objectFit: 'cover', borderRadius: 6, background: 'var(--img-bg)' }} />}
                       <div className="grow-1">
                         <div className="ell" style={{ fontWeight: 600 }}>{p.nume}</div>
                         <div className="cell-sub">{p.nr_descarcari} descărcări</div>
@@ -1768,8 +1823,8 @@ export default function AdminDashboardPage() {
                             <div style={{ minWidth: 0 }}>
                               <h3>{p.nume}</h3>
                               <div className="meta">
-                                <span>Client: <b style={{ color: '#d4d4d8', fontWeight: 500 }}>{p.profiles_client?.full_name || '—'}</b></span>
-                                <span>Responsabil: <b style={{ color: '#d4d4d8', fontWeight: 500 }}>{p.profiles_responsabil?.full_name || '—'}</b></span>
+                                <span>Client: <b style={{ color: 'var(--text2)', fontWeight: 500 }}>{p.profiles_client?.full_name || '—'}</b></span>
+                                <span>Responsabil: <b style={{ color: 'var(--text2)', fontWeight: 500 }}>{p.profiles_responsabil?.full_name || '—'}</b></span>
                                 <span>{fmt(p.created_at)}</span>
                               </div>
                               {p.adresa && <div className="meta">{p.adresa}</div>}
@@ -1810,8 +1865,8 @@ export default function AdminDashboardPage() {
                   <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
                     <div style={{ flex: 1, minWidth: 220 }}>
                       <div className="meta" style={{ marginTop: 0 }}>
-                        <span>Client: <b style={{ color: '#d4d4d8', fontWeight: 500 }}>{activeProject.profiles_client?.full_name || '—'}</b></span>
-                        <span>Responsabil: <b style={{ color: '#d4d4d8', fontWeight: 500 }}>{activeProject.profiles_responsabil?.full_name || '—'}</b></span>
+                        <span>Client: <b style={{ color: 'var(--text2)', fontWeight: 500 }}>{activeProject.profiles_client?.full_name || '—'}</b></span>
+                        <span>Responsabil: <b style={{ color: 'var(--text2)', fontWeight: 500 }}>{activeProject.profiles_responsabil?.full_name || '—'}</b></span>
                       </div>
                       <div className="chips-row">
                         {activeProject.adresa && <span className="chip">{activeProject.adresa}</span>}
@@ -2031,7 +2086,7 @@ export default function AdminDashboardPage() {
                               <td onClick={(e) => e.stopPropagation()}>
                                 <select className="inline-sel" style={{ color: STATUS_COLORS[o.status] || '#8b8b93' }} value={o.status} onChange={(e) => updateOrderStatus(o.id, e.target.value)} aria-label="Status comandă">
                                   {!ORDER_STATUSES.includes(o.status) && <option value={o.status}>{STATUS_LABELS[o.status] || o.status}</option>}
-                                  {ORDER_STATUSES.map((s) => <option key={s} value={s} style={{ color: '#f2f2f2' }}>{STATUS_LABELS[s]}</option>)}
+                                  {ORDER_STATUSES.map((s) => <option key={s} value={s} style={{ color: 'var(--text)' }}>{STATUS_LABELS[s]}</option>)}
                                 </select>
                               </td>
                               <td className="muted">{fmt(o.created_at)}</td>
@@ -2198,7 +2253,7 @@ export default function AdminDashboardPage() {
         <div className="ov" style={{ zIndex: 300 }} onClick={() => setPreviewImg(null)}>
           <div style={{ position: 'relative' }}>
             <img src={previewImg} alt="previzualizare" style={{ maxWidth: '92vw', maxHeight: '86vh', objectFit: 'contain', display: 'block', borderRadius: 10 }} />
-            <button className="icon-btn" style={{ position: 'absolute', top: -14, right: -14, background: 'var(--gold)', color: '#111' }} onClick={() => setPreviewImg(null)} aria-label="Închide"><X size={16} /></button>
+            <button className="icon-btn" style={{ position: 'absolute', top: -14, right: -14, background: 'var(--gold)', color: 'var(--on-gold)' }} onClick={() => setPreviewImg(null)} aria-label="Închide"><X size={16} /></button>
           </div>
         </div>
       )}
@@ -2407,7 +2462,7 @@ export default function AdminDashboardPage() {
       {/* Confirmare */}
       {confirmState && (
         <Modal title={confirmState.title} onClose={() => answerConfirm(false)}>
-          <p style={{ color: '#cfcfd4', marginBottom: 20 }}>{confirmState.message}</p>
+          <p style={{ color: 'var(--text2)', marginBottom: 20 }}>{confirmState.message}</p>
           <div className="mdl-ft">
             <button className="btn" onClick={() => answerConfirm(false)}>Anulează</button>
             <button className={`btn ${confirmState.danger ? 'danger' : 'primary'}`} onClick={() => answerConfirm(true)}>{confirmState.label}</button>

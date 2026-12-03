@@ -7,7 +7,17 @@ import { useEffect, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import Link from 'next/link'
-import { Share2, Check, ChevronLeft, ChevronRight, X } from 'lucide-react'
+import {
+  Share2,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  X,
+  Lock,
+  Zap,
+  FileText,
+  Headset,
+} from 'lucide-react'
 
 import Navbar from '@/components/Navbar'
 import Footer from '@/components/Footer'
@@ -27,9 +37,71 @@ function toUrls(v: any): string[] {
   return []
 }
 
-// Prima poză = imagine_url, apoi restul din `imagini` (fără duplicate)
+// First image = imagine_url, then the rest from `imagini` (no duplicates)
 function collectImages(p: any): string[] {
   return Array.from(new Set([...toUrls(p?.imagine_url), ...toUrls(p?.imagini)]))
+}
+
+// Payment methods + trust block (logos drawn with SVG/CSS)
+function PaymentBadges() {
+  const pill =
+    'h-9 px-3 border border-zinc-300 bg-white flex items-center justify-center rounded-[3px]'
+
+  return (
+    <div className="mt-6 pt-5 border-t border-zinc-200">
+      <p className="flex items-center justify-center gap-2 text-[11px] uppercase tracking-widest text-zinc-500 font-bold mb-3">
+        <Lock className="w-3.5 h-3.5 text-[#bfa054]" />
+        Secure payment powered by Stripe
+      </p>
+
+      <div className="flex flex-wrap justify-center gap-2">
+        {/* Visa */}
+        <span className={pill} aria-label="Visa">
+          <span
+            style={{
+              color: '#1a1f71',
+              fontWeight: 800,
+              fontStyle: 'italic',
+              fontSize: 15,
+              letterSpacing: '-0.02em',
+              fontFamily: 'Arial, sans-serif',
+            }}
+          >
+            VISA
+          </span>
+        </span>
+
+        {/* Mastercard */}
+        <span className={pill} aria-label="Mastercard">
+          <svg width="34" height="22" viewBox="0 0 34 22" aria-hidden="true">
+            <circle cx="12" cy="11" r="9" fill="#eb001b" />
+            <circle cx="22" cy="11" r="9" fill="#f79e1b" />
+            <path d="M17 3.6a9 9 0 0 1 0 14.8 9 9 0 0 1 0-14.8z" fill="#ff5f00" />
+          </svg>
+        </span>
+
+        {/* Stripe */}
+        <span className={pill} aria-label="Stripe">
+          <span style={{ color: '#635bff', fontWeight: 800, fontSize: 14, fontFamily: 'Arial, sans-serif' }}>
+            stripe
+          </span>
+        </span>
+      </div>
+
+      <ul className="mt-5 grid grid-cols-1 gap-3 text-[12px] text-zinc-600 font-medium">
+        <li className="flex items-start gap-3">
+          <Zap className="w-4 h-4 text-[#bfa054] shrink-0 mt-0.5" />
+          <span>Instant access to your files right after payment is confirmed.</span>
+        </li>
+        <li className="flex items-start gap-3">
+          <Lock className="w-4 h-4 text-[#bfa054] shrink-0 mt-0.5" />
+          <span>Card details are processed by Stripe. We never see or store them.</span>
+        </li>
+
+      </ul>
+
+    </div>
+  )
 }
 
 export default function ProductDetailPage() {
@@ -56,7 +128,7 @@ export default function ProductDetailPage() {
       checkIfInCart()
     } else {
       setLoading(false)
-      setError('ID-ul produsului lipsește sau adresa URL este incorectă.')
+      setError('The product ID is missing or the URL is incorrect.')
     }
   }, [id])
 
@@ -71,14 +143,14 @@ export default function ProductDetailPage() {
         .single()
 
       if (supabaseError || !data) {
-        setError('Produsul nu a fost găsit în baza de date.')
+        setError('Product not found.')
         return
       }
       setProduct(data)
       setImages(collectImages(data))
       setActive(0)
     } catch (err) {
-      setError('A apărut o eroare tehnică la încărcare.')
+      setError('A technical error occurred while loading.')
     } finally {
       setLoading(false)
     }
@@ -114,7 +186,7 @@ export default function ProductDetailPage() {
     if (!product) return
     const shareData = {
       title: product.nume,
-      text: product.descriere_scurta || product.descriere || 'Vezi acest proiect digital pe Proarh.4d',
+      text: product.descriere_scurta || product.descriere || 'Check out this digital project on Proarh.4d',
       url: window.location.href,
     }
 
@@ -122,7 +194,7 @@ export default function ProductDetailPage() {
       try {
         await navigator.share(shareData)
       } catch (err) {
-        console.log('Distribuire anulată:', err)
+        console.log('Share cancelled:', err)
       }
     } else {
       try {
@@ -130,7 +202,7 @@ export default function ProductDetailPage() {
         setCopied(true)
         setTimeout(() => setCopied(false), 2000)
       } catch (err) {
-        console.error('Nu s-a putut copia link-ul', err)
+        console.error('Could not copy the link', err)
       }
     }
   }
@@ -148,7 +220,7 @@ export default function ProductDetailPage() {
     setTouchX(null)
   }
 
-  // Lightbox: taste stânga/dreapta/Esc + blocare scroll în spate
+  // Lightbox: left/right/Esc keys + lock background scroll
   useEffect(() => {
     if (!lightbox) return
     const onKey = (e: KeyboardEvent) => {
@@ -165,7 +237,7 @@ export default function ProductDetailPage() {
     }
   }, [lightbox, images.length])
 
-  // Butonul de coș (același în pagină și în bara fixă de pe mobil)
+  // Cart button (same on the page and in the mobile fixed bar)
   const cartButton = (compact = false) =>
     isInCart ? (
       <Link
@@ -255,14 +327,14 @@ export default function ProductDetailPage() {
                   <>
                     <button
                       onClick={(e) => { e.stopPropagation(); prev() }}
-                      aria-label="Poza anterioară"
+                      aria-label="Previous image"
                       className="absolute left-2 top-1/2 -translate-y-1/2 w-11 h-11 flex items-center justify-center bg-white/90 border-2 border-[#1a1a1a] hover:bg-[#bfa054]"
                     >
                       <ChevronLeft className="w-5 h-5" />
                     </button>
                     <button
                       onClick={(e) => { e.stopPropagation(); next() }}
-                      aria-label="Poza următoare"
+                      aria-label="Next image"
                       className="absolute right-2 top-1/2 -translate-y-1/2 w-11 h-11 flex items-center justify-center bg-white/90 border-2 border-[#1a1a1a] hover:bg-[#bfa054]"
                     >
                       <ChevronRight className="w-5 h-5" />
@@ -280,7 +352,7 @@ export default function ProductDetailPage() {
                     <button
                       key={src}
                       onClick={() => setActive(i)}
-                      aria-label={`Poza ${i + 1}`}
+                      aria-label={`Image ${i + 1}`}
                       className={`shrink-0 w-20 h-16 border-2 overflow-hidden ${
                         i === active ? 'border-[#bfa054]' : 'border-[#1a1a1a] opacity-60 hover:opacity-100'
                       }`}
@@ -295,7 +367,7 @@ export default function ProductDetailPage() {
             {/* DETALII */}
             <div className="flex flex-col min-w-0 md:sticky md:top-28">
               <span className="inline-block text-[11px] tracking-[0.25em] uppercase text-[#bfa054] mb-2 font-bold">
-                {product.categorie || 'Proiect Digital'}
+                {product.categorie || 'Digital Project'}
               </span>
 
               <h1 className="font-serif-premium text-2xl sm:text-3xl md:text-4xl font-bold mb-4 tracking-tight text-black break-words">
@@ -303,7 +375,7 @@ export default function ProductDetailPage() {
               </h1>
 
               <p className="text-zinc-700 text-[14px] md:text-[13px] font-medium leading-relaxed mb-6 whitespace-pre-line break-words">
-                {product.descriere || product.descriere_scurta || 'Produs digital de înaltă calitate cu livrare securizată și descărcare instantă în contul de utilizator.'}
+                {product.descriere || product.descriere_scurta || 'High-quality digital product with secure delivery and instant download in your user account.'}
               </p>
 
               <div className="flex gap-4 items-center mb-6 md:mb-8">
@@ -315,7 +387,7 @@ export default function ProductDetailPage() {
 
               <div className="border-t-2 border-[#1a1a1a] pt-6">
                 <p className="text-[11px] uppercase tracking-widest text-zinc-500 font-bold mb-4">
-                  Acces and download the digital product.
+                  Access and download the digital product.
                 </p>
 
                 {cartButton()}
@@ -323,7 +395,7 @@ export default function ProductDetailPage() {
                 <button onClick={handleShare} className="btn-outline-share">
                   {copied ? (
                     <>
-                      <Check className="w-4 h-4" /> Link copiat!
+                      <Check className="w-4 h-4" /> Link copied!
                     </>
                   ) : (
                     <>
@@ -332,8 +404,11 @@ export default function ProductDetailPage() {
                   )}
                 </button>
 
+                {/* PAYMENT METHODS + TRUST */}
+                <PaymentBadges />
+
                 <p className="text-[12px] md:text-[13px] text-zinc-400 text-center pt-4 font-medium leading-relaxed">
-                  *secure transaction. The unique link will be available instantly in the control panel after payment processing.
+                  *Secure transaction. Your unique download link will be available instantly in your account after payment is processed.
                 </p>
               </div>
             </div>
@@ -351,7 +426,7 @@ export default function ProductDetailPage() {
         >
           <button
             className="absolute top-3 right-3 w-11 h-11 flex items-center justify-center text-white"
-            aria-label="Închide"
+            aria-label="Close"
           >
             <X className="w-8 h-8" />
           </button>
@@ -359,14 +434,14 @@ export default function ProductDetailPage() {
             <>
               <button
                 onClick={(e) => { e.stopPropagation(); prev() }}
-                aria-label="Poza anterioară"
+                aria-label="Previous image"
                 className="absolute left-2 w-11 h-11 flex items-center justify-center text-white"
               >
                 <ChevronLeft className="w-10 h-10" />
               </button>
               <button
                 onClick={(e) => { e.stopPropagation(); next() }}
-                aria-label="Poza următoare"
+                aria-label="Next image"
                 className="absolute right-2 w-11 h-11 flex items-center justify-center text-white"
               >
                 <ChevronRight className="w-10 h-10" />
@@ -385,7 +460,7 @@ export default function ProductDetailPage() {
         </div>
       )}
 
-      {/* BARĂ FIXĂ PE MOBIL: preț + buton, vizibile cât citești */}
+      {/* MOBILE FIXED BAR: price + button, always visible */}
       {product && !loading && (
         <div
           className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t-2 border-[#1a1a1a] px-4 pt-3 flex items-center gap-4"
@@ -404,7 +479,7 @@ export default function ProductDetailPage() {
       <WhatsAppWidget />
       <Footer />
 
-      {/* spațiu sub footer, ca bara fixă să nu acopere ultimul rând */}
+      {/* spacer below footer so the fixed bar doesn't cover the last row */}
       {product && !loading && <div className="md:hidden h-20 bg-[#0c0c0c]" />}
     </div>
   )
